@@ -1,0 +1,58 @@
+name: Behind Billions Video 001
+
+on:
+  push:
+    branches:
+      - behind-billions-v1
+    paths:
+      - 'behind_billions/**'
+      - '.github/workflows/behind-billions-v1.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install 'kokoro>=0.9.4' soundfile pillow requests numpy
+
+      - name: Render episode
+        run: |
+          python behind_billions/build_video.py
+
+      - name: Print QC
+        if: always()
+        run: |
+          if [ -f behind_billions/output/qc.json ]; then cat behind_billions/output/qc.json; fi
+
+      - name: Upload final master
+        uses: actions/upload-artifact@v4
+        with:
+          name: behind-billions-video-001
+          path: |
+            behind_billions/output/BehindBillions_001_ThereAreWorldsWithNoSun.mp4
+            behind_billions/output/BehindBillions_001_thumbnail.jpg
+            behind_billions/output/captions.srt
+            behind_billions/output/qc.json
+          if-no-files-found: error
+          retention-days: 30
